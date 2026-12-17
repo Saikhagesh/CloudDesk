@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:5000/api/tickets";
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "http://127.0.0.1:5000/api/tickets";
 
 const emptyForm = {
   title: "",
@@ -24,8 +26,14 @@ const labels = {
   resolved: "Resolved",
 };
 
-async function request(url, options = {}) {
-  const response = await fetch(url, options);
+async function request(url, options = {}, accessKey = "") {
+  const headers = new Headers(options.headers);
+
+  if (accessKey) {
+    headers.set("Authorization", `Bearer ${accessKey}`);
+  }
+
+  const response = await fetch(url, { ...options, headers });
   const text = await response.text();
   let data = null;
 
@@ -53,6 +61,106 @@ function normalizeSearch(value) {
     .replace(/[\s-]+/g, "");
 }
 function App() {
+  const [password, setPassword] = useState("");
+  const [accessKey, setAccessKey] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+
+  const authenticatedRequest = useMemo(
+    () => (url, options = {}) => request(url, options, accessKey),
+    [accessKey]
+  );
+
+  async function handleLogin(event) {
+    event.preventDefault();
+    setLoginError("");
+    setLoggingIn(true);
+
+    try {
+      await request(API_URL, { cache: "no-store" }, password);
+      setAccessKey(password);
+      setPassword("");
+    } catch (err) {
+      setLoginError(err.message || "Login failed.");
+    } finally {
+      setLoggingIn(false);
+    }
+  }
+
+  function handleLogout() {
+    setAccessKey("");
+    setPassword("");
+    setLoginError("");
+  }
+
+  if (accessKey) {
+    return (
+      <>
+        <div className="logout-bar">
+          <button onClick={handleLogout}>Logout</button>
+        </div>
+        <Dashboard request={authenticatedRequest} />
+      </>
+    );
+  }
+
+  return (
+    <div className="login-page">
+      <div className="login-card">
+        <h1>CloudDesk</h1>
+        <p>IT Support Ticket Management System</p>
+
+        <form onSubmit={handleLogin}>
+          <label htmlFor="demo-password">Demo Access Password</label>
+
+          <input
+            id="demo-password"
+            type="password"
+            placeholder="Enter your access password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+
+          {loginError && (
+            <p className="login-error" role="alert">{loginError}</p>
+          )}
+
+          <button type="submit" disabled={loggingIn}>
+            {loggingIn ? "Signing in..." : "Sign In"}
+          </button>
+        </form>
+
+        <small>Authorized access only</small>
+      </div>
+    </div>
+  );
+}
+async function fetchTicketData(
+  request, signal, setTickets, setError, setLoading
+) {
+  try {
+    const data = await request(API_URL, {
+      signal,
+      cache: "no-store",
+    });
+
+    const list = Array.isArray(data) ? data : data?.tickets;
+
+    if (!Array.isArray(list)) {
+      throw new Error("The server returned an unexpected ticket list.");
+    }
+
+    if (!signal?.aborted) setTickets(list);
+  } catch (err) {
+    if (!signal?.aborted && err.name !== "AbortError") {
+      setError(err.message || "Could not load tickets.");
+    }
+  } finally {
+    if (!signal?.aborted) setLoading(false);
+  }
+}
+function Dashboard({ request }) {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,39 +175,27 @@ function App() {
   const [showForm, setShowForm] = useState(false);
 
   async function loadTickets(signal) {
-    setLoading(true);
-    setError("");
-  return fetchTickets(signal);
+  setLoading(true);
+  setError("");
+
+  return fetchTicketData(
+    request, signal, setTickets, setError, setLoading
+  );
 }
 
-async function fetchTickets(signal) {
-    try {
-      const data = await request(API_URL, {
-  signal,
-  cache: "no-store"
-});
-      const list = Array.isArray(data) ? data : data?.tickets;
+useEffect(() => {
+  const controller = new AbortController();
 
-      if (!Array.isArray(list)) {
-        throw new Error("The server returned an unexpected ticket list.");
-      }
+  fetchTicketData(
+    request,
+    controller.signal,
+    setTickets,
+    setError,
+    setLoading
+  );
 
-      setTickets(list);
-    } catch (err) {
-      if (err.name !== "AbortError") {
-        setError(err.message || "Could not load tickets.");
-      }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchTickets(controller.signal);
-    return () => controller.abort();
-  }, []);
-
+  return () => controller.abort();
+}, [request]);
   const counts = useMemo(
     () => ({
       total: tickets.length,

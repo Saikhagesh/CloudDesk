@@ -12,8 +12,9 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({
     origin: [
         'http://localhost:5173',
-        'http://127.0.0.1:5173'
-    ]
+        'http://127.0.0.1:5173',
+        process.env.FRONTEND_URL
+    ].filter(Boolean)
 }));
 
 app.use(express.json({ limit: '100kb' }));
@@ -77,7 +78,7 @@ async function startServer() {
     try {
         await connectDB();
 
-        app.listen(PORT, '127.0.0.1', () => {
+        app.listen(PORT, process.env.HOST || '127.0.0.1', () => {
             console.log(`CloudDesk server running on port ${PORT}`);
         });
     } catch (error) {
