@@ -42,8 +42,8 @@ prioritizing requests and tracking their resolution.
 | Configuration | dotenv, CORS |
 | Version Control | Git, GitHub |
 | Development Tools | VS Code, CodeZero, Codex, Oxlint |
-| Planned Frontend Hosting | Vercel |
-| Planned Backend Hosting | Render |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
 
 ## Architecture
 
@@ -240,6 +240,14 @@ Each ticket contains:
 
 ## Screenshots
 
+### Live Login Screen
+
+![CloudDesk Login](screenshots/live-login.png)
+
+### Live Dashboard
+
+![CloudDesk Live Dashboard](screenshots/live-dashboard.png)
+
 ### Dashboard
 
 ![CloudDesk dashboard](screenshots/dashboard.png)
@@ -308,7 +316,7 @@ fix was identified and corrected through browser testing.
 | Frontend lint | 0 warnings, 0 errors |
 | Frontend production build | Passed |
 | Missing database configuration | Not yet tested |
-| Hosted deployment testing | Pending |
+| Hosted deployment testing | Passed in manual tests |
 
 Frontend verification commands:
 
@@ -324,7 +332,7 @@ test suite.
 
 ## Deployment
 
-Planned deployment architecture:
+Live deployment architecture:
 
 - Frontend: Vercel
 - Backend: Render
@@ -340,8 +348,15 @@ deployed backend ticket API.
 Database credentials and access passwords must never
 be committed to GitHub or embedded in frontend builds.
 
-Live deployment links will be added after successful
-deployment and verification.
+### Live Deployment Links
+
+- Frontend: https://cloud-desk-wheat.vercel.app
+- Backend: https://clouddesk-backend-9r9e.onrender.com
+- API health: https://clouddesk-backend-9r9e.onrender.com/api/health
+
+Demo access credentials are shared privately with reviewers.
+
+The free backend instance may take 50 seconds or more to wake after inactivity.
 
 ## Scope and Limitations
 
